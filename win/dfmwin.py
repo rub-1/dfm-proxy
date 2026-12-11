@@ -11,9 +11,6 @@ PATCH = os.path.join(HERE, 'patch.zip')
 CERTDIR = os.path.join(HERE, 'certs')
 os.makedirs(CERTDIR, exist_ok=True)
 
-WHITE_EXACT = ['cdn.df.qq.com', 'gcloudcdn.qq.com', 'tcdnos.com']
-WHITE_SUFFIX = ['dfm.qq.com', 'garena.com', 'garenanow.com', 'garena.live', 'garenanow.net']
-
 _lock = threading.Lock()
 
 
@@ -112,14 +109,8 @@ def patch_bytes():
     return None
 
 
-def serve_http(conn):
+def serve_http(conn, req):
     try:
-        req = b''
-        while b'\r\n\r\n' not in req:
-            d = conn.recv(4096)
-            if not d:
-                return
-            req += d
         line = req.split(b'\r\n')[0].decode('latin1', 'replace')
         parts = line.split(' ')
         path = parts[1] if len(parts) > 1 else '/'
@@ -152,7 +143,7 @@ def handle(conn, addr):
             req += d
         first = req.split(b'\r\n')[0].decode('latin1', 'replace')
         if not first.upper().startswith('CONNECT'):
-            return serve_http(conn)
+            return serve_http(conn, req)
         target = first.split(' ')[1]
         host, _, port = target.partition(':')
         port = int(port or 443)
@@ -226,11 +217,11 @@ def main():
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     s.bind(('0.0.0.0', PORT))
     s.listen(50)
-    print('=== dfmwin ===')
-    print('LOCAL IP: %s' % ME)
-    print('PAC     : http://%s:%d/proxy.pac' % (ME, PORT))
-    print('CA      : http://%s:%d/ca.crt' % (ME, PORT))
-    print('PATCH   : %s' % ('loaded' if os.path.exists(PATCH) else 'no patch.zip (passthrough)'))
+    print('=== dfmwin ===', flush=True)
+    print('LOCAL IP: %s' % ME, flush=True)
+    print('PAC     : http://%s:%d/proxy.pac' % (ME, PORT), flush=True)
+    print('CA      : http://%s:%d/ca.crt' % (ME, PORT), flush=True)
+    print('PATCH   : %s' % ('loaded' if os.path.exists(PATCH) else 'no patch.zip (passthrough)'), flush=True)
     print('Ctrl+C to quit\n', flush=True)
     while True:
         c, a = s.accept()
